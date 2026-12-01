@@ -1,4 +1,4 @@
-# Ratio Analysis Dashboard
+# Ratio Analysis
 An interactive web page for teaching ratio analysis to B.Com students. It runs in any browser, needs no login, and works on a phone.
 
 ## What it does
@@ -24,4 +24,4 @@ Students will be able to:
 ## How it was made
 Built with the help of an AI assistant (Claude) and then checked by the teacher: sample calculations were verified by hand and formulas compared with the textbook.
 
-Free to use and adapt for teaching.# github.io
+Free to use and adapt for teaching.
