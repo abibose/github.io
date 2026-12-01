@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ratio Analysis Dashboard</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--text:#1c2430;--muted:#5a6475;--accent:#1d6a5b;--good:#1e7d4f;--warn:#b7791f;--bad:#b3392f;--line:#d8dce3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13181d;--card:#1b222a;--text:#e7ebf0;--muted:#9aa5b4;--accent:#5cc2ad;--good:#4cc38a;--warn:#e3b05a;--bad:#ef7f74;--line:#323b47}}
+:root[data-theme="dark"]{--bg:#13181d;--card:#1b222a;--text:#e7ebf0;--muted:#9aa5b4;--accent:#5cc2ad;--good:#4cc38a;--warn:#e3b05a;--bad:#ef7f74;--line:#323b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif;line-height:1.5}
+main{max-width:860px;margin:0 auto;padding:18px 14px 48px}
+h1{font-size:1.45rem;margin:.1em 0}
+h2{font-size:1.05rem;margin:0 0 10px;color:var(--accent)}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+label{display:block;font-size:.82rem;color:var(--muted)}
+input{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);margin-top:2px}
+button{font:inherit;cursor:pointer;border-radius:8px;padding:8px 14px;border:1px solid var(--accent);background:var(--accent);color:#fff;margin:10px 8px 0 0}
+button.alt{background:transparent;color:var(--accent)}
+.r{border-left:5px solid var(--line)}
+.r.good{border-left-color:var(--good)}.r.warn{border-left-color:var(--warn)}.r.bad{border-left-color:var(--bad)}
+.r b.v{font-size:1.4rem}
+.f{color:var(--muted);font-size:.8rem}
+.note{font-size:.85rem;color:var(--muted)}
+textarea{width:100%;min-height:70px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+<h1>Ratio Analysis Dashboard</h1>
+<p class="sub">For B.Com and Professional Accounting students. Enter figures from a balance sheet and profit and loss account, in the same unit (for example, ₹ lakhs). Ratios and plain-language readings update as you type.</p>
+
+<div class="card">
+  <h2>Step 1 · Enter the figures</h2>
+  <div class="grid" id="inputs"></div>
+  <button id="sample">Load sample figures</button>
+  <button class="alt" id="clear">Clear</button>
+  <p class="note">The sample is an invented company for practice. Use your own case figures, closing balances only.</p>
+</div>
+
+<div class="card">
+  <h2>Step 2 · Read the ratios</h2>
+  <div id="out" class="grid"></div>
+</div>
+
+<div class="card">
+  <h2>Step 3 · Interpret in your own words</h2>
+  <p class="sub">Write three lines for the owner of this business: one strength, one weakness, and one action. Do not copy the readings above.</p>
+  <textarea placeholder="Strength, weakness, action"></textarea>
+</div>
+
+<div class="card">
+  <h2>Teacher notes</h2>
+  <p class="note">Suggested use: students first calculate two ratios by hand, then use the dashboard to check. Ask them to change one input (for example, inventory) and explain which ratios move and why. Benchmarks such as 2:1 for the current ratio and 1:1 for the quick ratio are traditional rules of thumb; healthy values differ by industry, so compare with the previous year and with similar firms. Quick assets are taken here as current assets less inventory. Ratios use closing balances; average balances are often preferred in practice. Please verify the formulas against your prescribed textbook.</p>
+</div>
+</main>
+<script>
+const F=[
+["ca","Current assets"],["inv","Inventory (stock)"],["cl","Current liabilities"],
+["ltd","Long-term debt"],["eq","Shareholders’ equity"],["sales","Net sales (revenue)"],
+["cogs","Cost of goods sold"],["ebit","Operating profit (EBIT)"],["int","Interest expense"],["np","Net profit after tax"]
+];
+const SAMPLE={ca:520,inv:210,cl:260,ltd:300,eq:600,sales:1500,cogs:1050,ebit:180,int:40,np:95};
+const box=document.getElementById('inputs');
+box.innerHTML=F.map(f=>'<label>'+f[1]+'<input type="number" min="0" step="any" inputmode="decimal" id="'+f[0]+'"></label>').join('');
+const val=id=>{const x=parseFloat(document.getElementById(id).value);return isNaN(x)?null:x};
+const fmt=(x,d=2)=>x.toFixed(d);
+function card(name,formula,value,unit,cls,text){
+  return '<div class="card r '+cls+'" style="margin:0"><div>'+name+'</div><b class="v">'+value+'</b> '+unit+'<div class="f">'+formula+'</div><div>'+text+'</div></div>';
+}
+function pending(name,formula){return '<div class="card r" style="margin:0"><div>'+name+'</div><b class="v">–</b><div class="f">'+formula+'</div><div class="note">Enter the needed figures.</div></div>'}
+function calc(){
+  const v={};F.forEach(f=>v[f[0]]=val(f[0]));
+  const has=(...k)=>k.every(x=>v[x]!==null);
+  let h='';
+  // Current ratio
+  if(has('ca','cl')&&v.cl>0){const x=v.ca/v.cl;
+    h+=card('Current ratio','Current assets ÷ Current liabilities',fmt(x),': 1',x<1?'bad':x<2?'warn':'good',x<1?'Below 1: current assets do not cover short-term dues, so liquidity is weak.':x<2?'Covers dues, but below the traditional 2:1 comfort level. Check the quality of the assets.':'At or above 2:1: comfortable. A very high figure can also mean idle funds.');
+  } else h+=pending('Current ratio','Current assets ÷ Current liabilities');
+  // Quick ratio
+  if(has('ca','inv','cl')&&v.cl>0){const x=(v.ca-v.inv)/v.cl;
+    h+=card('Quick (acid test) ratio','(Current assets − Inventory) ÷ Current liabilities',fmt(x),': 1',x<1?'warn':'good',x<1?'Below 1:1: dues cannot be met quickly without selling stock.':'At or above 1:1: able to meet short-term dues without depending on stock.');
+  } else h+=pending('Quick (acid test) ratio','(Current assets − Inventory) ÷ Current liabilities');
+  // Gross profit
+  if(has('sales','cogs')&&v.sales>0){const x=(v.sales-v.cogs)/v.sales*100;
+    h+=card('Gross profit ratio','(Sales − Cost of goods sold) ÷ Sales × 100',fmt(x,1),'%',x<0?'bad':'warn',x<0?'Negative: goods are sold below cost.':'Of every ₹100 of sales, about ₹'+fmt(x,0)+' remains after direct costs. Compare with last year and similar firms.');
+  } else h+=pending('Gross profit ratio','(Sales − Cost of goods sold) ÷ Sales × 100');
+  // Net profit
+  if(has('np','sales')&&v.sales>0){const x=v.np/v.sales*100;
+    h+=card('Net profit ratio','Net profit ÷ Sales × 100',fmt(x,1),'%',x<=0?'bad':'warn',x<=0?'The business is not earning a profit on its sales.':'About ₹'+fmt(x,1)+' of every ₹100 of sales is final profit. Compare with the gross profit ratio to see how much goes in other expenses.');
+  } else h+=pending('Net profit ratio','Net profit ÷ Sales × 100');
+  // ROE
+  if(has('np','eq')&&v.eq>0){const x=v.np/v.eq*100;
+    h+=card('Return on equity','Net profit ÷ Shareholders’ equity × 100',fmt(x,1),'%',x<=0?'bad':'warn',x<=0?'Owners are earning nothing on their investment.':'Owners earn about ₹'+fmt(x,1)+' per ₹100 invested. Compare with what a safe bank deposit would pay.');
+  } else h+=pending('Return on equity','Net profit ÷ Shareholders’ equity × 100');
+  // D/E
+  if(has('ltd','eq')&&v.eq>0){const x=v.ltd/v.eq;
+    h+=card('Debt-equity ratio','Long-term debt ÷ Shareholders’ equity',fmt(x),': 1',x>2?'bad':x>1?'warn':'good',x>2?'Above the traditional 2:1 limit: heavy reliance on borrowing and higher risk.':x>1?'Borrowing exceeds owners’ funds, but within the traditional 2:1 limit.':'Owners’ funds exceed borrowing: a conservative capital structure.');
+  } else h+=pending('Debt-equity ratio','Long-term debt ÷ Shareholders’ equity');
+  // Interest coverage
+  if(has('ebit','int')&&v.int>0){const x=v.ebit/v.int;
+    h+=card('Interest coverage','EBIT ÷ Interest expense',fmt(x,1),'times',x<1.5?'bad':x<3?'warn':'good',x<1.5?'Profit barely covers interest: high risk of default.':x<3?'Interest is covered, but the margin of safety is moderate.':'Interest is covered comfortably.');
+  } else h+=pending('Interest coverage','EBIT ÷ Interest expense');
+  // Inventory turnover
+  if(has('cogs','inv')&&v.inv>0){const x=v.cogs/v.inv;const d=365/x;
+    h+=card('Inventory turnover','Cost of goods sold ÷ Inventory',fmt(x,1),'times a year','warn','Stock is sold and replaced about '+fmt(x,1)+' times a year, or held for about '+fmt(d,0)+' days. A slower turnover than the industry usually means money is locked in stock.');
+  } else h+=pending('Inventory turnover','Cost of goods sold ÷ Inventory');
+  document.getElementById('out').innerHTML=h;
+}
+F.forEach(f=>document.getElementById(f[0]).addEventListener('input',calc));
+document.getElementById('sample').onclick=()=>{F.forEach(f=>document.getElementById(f[0]).value=SAMPLE[f[0]]);calc()};
+document.getElementById('clear').onclick=()=>{F.forEach(f=>document.getElementById(f[0]).value='');calc()};
+calc();
+</script>
+</body>
+</html>
